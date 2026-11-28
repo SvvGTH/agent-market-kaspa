@@ -45,8 +45,9 @@
 <script>
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt = t => new Date(t * 1000).toLocaleTimeString();
-// Kaspa testnet-10 block explorer: every txid becomes a link anyone can check
-const EXPLORER_TX = 'https://explorer-tn10.kaspa.org/txs/';
+// Every txid becomes a link anyone can check. The testnet-10 explorer (explorer-tn10.kaspa.org) was offline
+// on hackathon day, so we link to the public testnet-10 API, which shows the raw transaction.
+const EXPLORER_TX = 'https://api-tn10.kaspa.org/transactions/';
 const txLink = (id, mock) => mock ? `<span class="tx">tx ${esc(id)} (mock, not on chain)</span>`
   : `<a class="tx" href="${EXPLORER_TX}${esc(id)}" target="_blank">tx ${esc(id)}</a>`;
 // which kind of event is this line? (used for its color)
