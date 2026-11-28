@@ -16,11 +16,6 @@ ADDRESS_NETWORK = "mainnet" if NETWORK_ID == "mainnet" else "testnet"  # address
 RPC_URL = os.getenv("KASPA_RPC_URL") or None                    # None = public nodes via Resolver
 MOCK = os.getenv("AGENTPAY_MOCK", "0") == "1"
 
-LIMIT_PER_CALL_KAS = float(os.getenv("LIMIT_PER_CALL_KAS", "1.0"))
-LIMIT_PER_DAY_KAS = float(os.getenv("LIMIT_PER_DAY_KAS", "5.0"))
-API_URL = os.getenv("API_URL", "http://127.0.0.1:8000")
-INJECT_ATTACK = os.getenv("INJECT_ATTACK", "0") == "1"
-
 WALLETS_FILE = DATA / "wallets.json"
 AGENT_LOG = DATA / "agent_log.jsonl"
 
@@ -45,7 +40,7 @@ def load_wallets() -> dict:
 
 
 def log_event(event: dict) -> None:
-    """Append one line to the shared log the dashboard reads."""
+    """Append one line (with a timestamp) to data/agent_log.jsonl, handy for debugging."""
     import time
     event = {"time": time.time(), **event}
     with AGENT_LOG.open("a", encoding="utf-8") as f:

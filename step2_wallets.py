@@ -1,5 +1,6 @@
 """
-STEP 2: create two testnet wallets: the AI agent (payer) and the merchant (the paid API).
+STEP 2: create two testnet wallets: the agent (the company's buyer, the one you fund)
+and the merchant (just a test receiver for steps 4 and 5).
     python step2_wallets.py
 A wallet is just a random private key. The address is derived from it.
 Keys are saved in data/wallets.json. TESTNET ONLY: never reuse these keys for real money.

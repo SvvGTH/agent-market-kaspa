@@ -1,5 +1,5 @@
 <component name="ProjectRunConfigurationManager">
-  <configuration default="false" name="13. Agents: sellers + buyer" type="PythonConfigurationType" factoryName="Python">
+  <configuration default="false" name="7. Demo: reportbot hires an agent" type="PythonConfigurationType" factoryName="Python">
     <module name="agentpay" />
     <option name="ENV_FILES" value="" />
     <option name="INTERPRETER_OPTIONS" value="" />
