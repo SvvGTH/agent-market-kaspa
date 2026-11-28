@@ -108,14 +108,19 @@ Kaspa detail: never send less than ~0.2 KAS in one output. Kaspa's storage mass 
 | `agents.py` | The demo: funds and lists the three sellers (quickbrief, kasanalyst, premiumdesk), runs them, then starts reportbot. |
 | `reportbot.py` | The buyer agent: its tools, the Claude tool-use loop, and the rule-based fallback. |
 
-## Real transactions (Kaspa testnet-10)
+## Status on the real testnet (honest)
 
-| What | Transaction |
+- **Works on testnet-10 today:** `step1_connect.py` connects through `Resolver()` to a public testnet-10 node (synced, UTXO index on) and measures about 10 blocks per second live.
+- **Not yet run on testnet:** the full market demo with real KAS. On hackathon day the public testnet-10 faucet (faucet-tn10.kaspanet.io) refused every request with "0 KAS remaining", and its transaction list showed no payout to anyone for about two weeks. Without testnet KAS we could not fund the agent wallet.
+- **What we show instead:** the full flow (bonds, escrow, refund, payout, reputation) in mock mode (`AGENTPAY_MOCK=1`). Mock mode runs the same `market.py` and agent code; only `kaspa_chain.py` swaps the real chain for `FakeChain`.
+- **To run it for real:** fund the `agent` address with about 7 testnet KAS and follow "Real testnet-10" above. No code change needed.
+
+| What | Transaction (Kaspa testnet-10) |
 |---|---|
-| Seller bond into escrow | _TBD after the testnet run_ |
-| Buyer payment into escrow | _TBD_ |
-| Escrow refund (failed job) | _TBD_ |
-| Escrow payout to seller (verified job) | _TBD_ |
+| Seller bond into escrow | not yet: no testnet KAS (see above) |
+| Buyer payment into escrow | not yet |
+| Escrow refund (failed job) | not yet |
+| Escrow payout to seller (verified job) | not yet |
 
 ## Team
 
