@@ -10,7 +10,7 @@ training a new agent would take days. Instead, reportbot goes to the Agent Marke
 (price, bond, reputation, within its budget), hires one, and pays in KAS through escrow.
 
 Who is who (each has its own Kaspa testnet wallet):
-  reportbot    the company's agent (the buyer). Uses the funded "agent" wallet from step 2.
+  reportbot    the company's agent (the buyer), in reportbot.py. Uses the funded "agent" wallet from step 2.
   quickbrief   a cheap NEW seller with a small bond that cuts corners: its result fails the checks.
   kasanalyst   an honest seller: it does the work (Claude if a key is set, else a template) and passes.
   premiumdesk  an honest but expensive seller, above reportbot's budget.
@@ -29,19 +29,17 @@ import sys
 import httpx
 
 import config
+import reportbot
 from kaspa_chain import get_chain
 
 MARKET_URL = os.getenv("MARKET_URL", "http://127.0.0.1:8001")
-MODEL = "claude-opus-5-5"
+MODEL = reportbot.MODEL   # same Claude model as reportbot
 SELLERS = {
     "quickbrief": {"price_kas": 0.3, "bond_kas": 0.3, "honest": False},
     "kasanalyst": {"price_kas": 0.5, "bond_kas": 0.5, "honest": True},
     "premiumdesk": {"price_kas": 0.9, "bond_kas": 1.0, "honest": True},
 }
-BUYER = "reportbot"
-BUYER_SKILLS = ["write-report", "send-email"]      # what the company's own agents can already do
-NEED = "market-brief"
-BUDGET_KAS = 0.8
+NEED = reportbot.NEED
 FUND_KAS = 1.5  # demo setup: the "agent" wallet from step 2 gives each seller KAS for its bond and fees
 
 
@@ -103,36 +101,6 @@ async def seller_loop(http, wallets, seller: str, stop: asyncio.Event):
         await asyncio.sleep(0.5)
 
 
-# ---------------------------------------------------------------- buyer: can't do it -> search -> compare -> choose
-def compare(offers: list, tried: set) -> list:
-    """Rank offers: inside budget, then reputation (new = neutral 0.5), then bond (skin in the game), then price."""
-    rows = []
-    for l in offers:
-        rep = l["reputation"]["score"]
-        rows.append({**l, "in_budget": l["price_kas"] <= BUDGET_KAS, "tried": l["id"] in tried,
-                     "rep": 0.5 if rep is None else rep})
-    return sorted(rows, key=lambda r: (not r["in_budget"], r["tried"], -r["rep"], r["price_kas"], -r["bond_kas"]))
-
-
-def choose(ranked: list) -> tuple[dict | None, str]:
-    options = [r for r in ranked if r["in_budget"] and not r["tried"]]
-    if not options:
-        return None, "no offer left inside the budget"
-    text = ask_claude("You are a company's AI agent hiring another agent. Prefer proven reputation, then a bond "
-                      "that shows commitment, then price. Stay inside the budget. "
-                      'Reply ONLY with JSON {"id": "...", "why": "one sentence"}.',
-                      json.dumps({"budget_kas": BUDGET_KAS, "offers": options}))
-    if text:
-        try:
-            pick = json.loads(text[text.index("{"): text.rindex("}") + 1])
-            return next(o for o in options if o["id"] == pick["id"]), "Claude: " + pick["why"]
-        except Exception:
-            pass
-    best = options[0]
-    return best, (f"best value inside the {BUDGET_KAS} KAS budget: {best['price_kas']} KAS, "
-                  f"reputation {'new' if best['reputation']['score'] is None else best['reputation']['score']}, bond {best['bond_kas']} KAS")
-
-
 async def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     task = args[0] if args else "Add a short KAS market brief to this week's client report."
@@ -167,40 +135,8 @@ async def main():
         stop = asyncio.Event()
         workers = [asyncio.create_task(seller_loop(http, wallets, n, stop)) for n in SELLERS]
 
-        # 2. the company's agent gets a task it cannot do
-        checks = {"required_fields": ["symbol", "price_usd", "change_24h_pct", "summary"],
-                  "ranges": {"price_usd": [0.0001, 100], "change_24h_pct": [-100, 100]}, "min_summary_chars": 80}
-        print()
-        say(BUYER, f"new task: {task}")
-        say(BUYER, f"my skills: {BUYER_SKILLS}. Missing: '{NEED}'.")
-        say(BUYER, "option A: build and train a new agent for it (days of work). option B: hire one on the Agent Market.")
-        say(BUYER, "-> going to the market")
-        tried = set()
-        while True:
-            offers = (await http.post("/api/search", json={"buyer_name": BUYER, "need": NEED, "budget_kas": BUDGET_KAS})).json()
-            ranked = compare(offers, tried)
-            print(f"\n    {'seller':<12} {'price':>8} {'bond':>8}  {'reputation':<14} note")
-            for r in ranked:
-                rep = "new" if r["reputation"]["score"] is None else f"{r['reputation']['completed']} ok/{r['reputation']['failed']} bad"
-                note = "over budget" if not r["in_budget"] else ("already tried" if r["tried"] else "")
-                print(f"    {r['seller_name']:<12} {r['price_kas']:>6} KAS {r['bond_kas']:>4} KAS  {rep:<14} {note}")
-            listing, why = choose(ranked)
-            if not listing:
-                say(BUYER, why)
-                break
-            say(BUYER, f"hiring {listing['seller_name']}: {why}")
-            await http.post("/api/decision", json={"buyer_name": BUYER, "text": f"hires {listing['seller_name']} ({why})"})
-            tried.add(listing["id"])
-            tx = await chain.send(wallets["buyer"]["private_key"], escrow, config.sompi(listing["price_kas"]))
-            say(BUYER, f"paid {listing['price_kas']} KAS into escrow, tx {tx[:16]}...")
-            jid = (await http.post("/api/jobs", json={"listing_id": listing["id"], "buyer_address": wallets["buyer"]["address"],
-                                                      "task": task, "checks": checks, "payment_tx": tx})).json()["id"]
-            while (job := (await http.get(f"/api/jobs/{jid}")).json())["status"] == "funded":
-                await asyncio.sleep(0.5)
-            if job["status"] == "paid":
-                say(BUYER, f"verified result added to the client report: {json.loads(job['result'])['summary']}")
-                break
-            say(BUYER, f"result rejected ({job['verdict']}), refunded with the seller's bond (tx {job['release_tx'][:16]}...). Next offer.")
+        # 2. the company's agent (reportbot) gets a task it cannot do, and hires on the market
+        await reportbot.run(http, chain, wallets["buyer"], escrow, task)
 
         stop.set()
         await asyncio.gather(*workers)
