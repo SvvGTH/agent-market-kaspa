@@ -81,6 +81,13 @@ class KaspaChain:
         for pending in generator:
             pending.sign([key])
             tx_id = await pending.submit(self.client)
+
+        # 4. Wait until the node has accepted it (~1 s on Kaspa). Otherwise the next payment from this
+        #    wallet could pick the same coins again (the node only updates our UTXO list after acceptance).
+        for _ in range(60):
+            if await self.find_payment(to_address, tx_id):
+                break
+            await asyncio.sleep(0.5)
         return tx_id
 
     async def find_payment(self, to_address: str, tx_id: str) -> int:
