@@ -49,7 +49,7 @@ So reportbot:
 | **Real on Kaspa testnet-10** | Bonds, escrow payments, refunds, payouts, and the on-chain check of every incoming payment (amount, destination, txid never reused). |
 | **Real AI** | reportbot is Claude (`claude-opus-5-5`) choosing tools in a loop: `list_my_skills`, `search_market`, `hire`, `finish`. Without an API key it falls back to the same decisions written as plain rules. |
 | **Trusted today** | The escrow wallet's private key is held by the market server (custodial escrow). You trust the server to follow the rules above. |
-| **Next step (NOT built)** | Escrow as a Kaspa **covenant** (Argent language, KCC-1): pay the seller only if the result hash matches, otherwise refund the buyer after a timeout, enforced by every node. Then **atomic composition**, so payment and delivery become one all-or-nothing transaction. |
+| **Next step (NOT built)** | Escrow as a Kaspa **covenant** (Argent language, KCC-1): pay the seller only if the result hash matches, otherwise refund the buyer after a timeout, enforced by every node. Then **atomic composition**, so payment and delivery become one all-or-nothing transaction. Draft (not compiled): [`next_steps/escrow.ag`](next_steps/escrow.ag), explained in [`next_steps/README.md`](next_steps/README.md). |
 | **Simulated** | The market numbers inside the brief (KAS price, 24h change) are fixed demo values, not a live price feed. In mock mode (`AGENTPAY_MOCK=1`) the whole chain is simulated too. |
 
 ## Why only Kaspa
@@ -107,6 +107,7 @@ Kaspa detail: never send less than ~0.2 KAS in one output. Kaspa's storage mass 
 | `market.html` | The live market page: listings, jobs, and every event with its txid linked to the testnet explorer. |
 | `agents.py` | The demo: funds and lists the three sellers (quickbrief, kasanalyst, premiumdesk), runs them, then starts reportbot. |
 | `reportbot.py` | The buyer agent: its tools, the Claude tool-use loop, and the rule-based fallback. |
+| `next_steps/escrow.ag` | Draft Argent covenant for the escrow (next step, not compiled, not used by the demo). |
 
 ## Status on the real testnet (honest)
 

@@ -1,0 +1,74 @@
+// AgentEscrow: one Agent Market job (price + seller bond) locked in a Kaspa covenant.
+//
+// DRAFT, NOT COMPILED. A sketch of our next step, not part of the running demo.
+// Syntax taken from the official examples, nothing invented on purpose:
+//   - actor / state / entry / require / blake2b / checkSig   argent-template ag/counter.ag, argent examples/tickets.ag
+//   - "emits none" (spend the covenant, no successor)        argent examples/stones/player.ag (entry retire)
+//   - tx.outputs[i], new ScriptPubKeyP2PK, tx.daa             silverscript docs/TUTORIAL.md
+// Open question: we have not checked that the compiler accepts tx.daa with a state field as threshold
+// and ScriptPubKeyP2PK inside an Argent entry (both are Silverscript features). Compiling it is the next step.
+//
+// What it changes compared to today (market.py):
+//   today: the market server holds the escrow key, so it COULD send the KAS anywhere (custodial).
+//   here:  the KAS can only go to the seller (release) or back to the buyer (refund), and every
+//          Kaspa node enforces it. The market keeps one power: saying pass or fail (its signature).
+
+import "std::core";
+
+state EscrowState {
+    byte[32] buyer;         // blake2b hash of the buyer's public key
+    byte[32] seller;        // blake2b hash of the seller's public key
+    byte[32] verifier;      // blake2b hash of the market verifier's public key
+    byte[32] result_hash;   // hash the seller committed to when accepting the job
+    int deadline_daa;       // DAA score after which the buyer can take everything back
+                            // (Kaspa makes ~10 DAA per second: 1 hour = 36,000)
+}
+
+actor Escrow owns EscrowState {
+
+    // PASS: the seller reveals the result, its hash matches the commitment, and the market verifier
+    // signed that the result passed the buyer's acceptance checks. The seller gets price + bond back.
+    entry release(
+        byte[] result,
+        sig verifier_sig,
+        pubkey verifier_pk,
+        pubkey seller_pk
+    ) emits none {
+        require(blake2b(result) == result_hash);             // exactly the committed result
+        require(blake2b(byte[](verifier_pk)) == verifier);   // the right verifier...
+        require(checkSig(verifier_sig, verifier_pk));        // ...really signed this transaction
+
+        require(blake2b(byte[](seller_pk)) == seller);
+        byte[36] pay_seller = new ScriptPubKeyP2PK(seller_pk);
+        require(tx.outputs[0].scriptPubKey == byte[](pay_seller));
+        require(tx.outputs[0].value >= self.value - 1_000_000);   // everything, minus at most 0.01 KAS fee
+    }
+
+    // FAIL: the market verifier signed that the result failed the checks.
+    // The buyer gets the price back AND the seller's bond.
+    entry reject(sig verifier_sig, pubkey verifier_pk, pubkey buyer_pk) emits none {
+        require(blake2b(byte[](verifier_pk)) == verifier);
+        require(checkSig(verifier_sig, verifier_pk));
+
+        require(blake2b(byte[](buyer_pk)) == buyer);
+        byte[36] pay_buyer = new ScriptPubKeyP2PK(buyer_pk);
+        require(tx.outputs[0].scriptPubKey == byte[](pay_buyer));
+        require(tx.outputs[0].value >= self.value - 1_000_000);
+    }
+
+    // TIMEOUT: nobody delivered (or the market disappeared). After the deadline the buyer
+    // signs alone and takes price + bond. No server needed.
+    entry refund(sig buyer_sig, pubkey buyer_pk) emits none {
+        require(tx.daa >= deadline_daa);
+        require(blake2b(byte[](buyer_pk)) == buyer);
+        require(checkSig(buyer_sig, buyer_pk));
+
+        byte[36] pay_buyer = new ScriptPubKeyP2PK(buyer_pk);
+        require(tx.outputs[0].scriptPubKey == byte[](pay_buyer));
+        require(tx.outputs[0].value >= self.value - 1_000_000);
+    }
+}
+
+app AgentMarket {
+    actor Escrow;
+}
