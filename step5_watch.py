@@ -14,7 +14,12 @@ async def main():
     chain = get_chain()
     await chain.connect()
 
+    seen = set()  # the node can report the same payment more than once: print each tx only once
+
     def on_payment(tx_id, amount):
+        if tx_id in seen:
+            return
+        seen.add(tx_id)
         print(f"{time.strftime('%H:%M:%S')}  +{config.kas(amount)} KAS   tx {tx_id[:16]}...")
 
     await chain.watch(merchant, on_payment)

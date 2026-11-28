@@ -109,19 +109,26 @@ Kaspa detail: never send less than ~0.2 KAS in one output. Kaspa's storage mass 
 | `reportbot.py` | The buyer agent: its tools, the Claude tool-use loop, and the rule-based fallback. |
 | `next_steps/escrow.ag` | Draft Argent covenant for the escrow (next step, not compiled, not used by the demo). |
 
-## Status on the real testnet (honest)
+## Real transactions (Kaspa testnet-10)
 
-- **Works on testnet-10 today:** `step1_connect.py` connects through `Resolver()` to a public testnet-10 node (synced, UTXO index on) and measures about 10 blocks per second live.
-- **Not yet run on testnet:** the full market demo with real KAS. On hackathon day the public testnet-10 faucet (faucet-tn10.kaspanet.io) refused every request with "0 KAS remaining", and its transaction list showed no payout to anyone for about two weeks. Without testnet KAS we could not fund the agent wallet.
-- **What we show instead:** the full flow (bonds, escrow, refund, payout, reputation) in mock mode (`AGENTPAY_MOCK=1`). Mock mode runs the same `market.py` and agent code; only `kaspa_chain.py` swaps the real chain for `FakeChain`.
-- **To run it for real:** fund the `agent` address with about 7 testnet KAS and follow "Real testnet-10" above. No code change needed.
+The full demo ran on the real Kaspa testnet-10 on hackathon day (rule-based reportbot, no API key on that run).
+Every transaction below was accepted by the network. Click to see the raw transaction on the public testnet-10 API
+(the explorer site explorer-tn10.kaspa.org was offline that day).
 
-| What | Transaction (Kaspa testnet-10) |
+| What | Transaction |
 |---|---|
-| Seller bond into escrow | not yet: no testnet KAS (see above) |
-| Buyer payment into escrow | not yet |
-| Escrow refund (failed job) | not yet |
-| Escrow payout to seller (verified job) | not yet |
+| Seller bond into escrow (quickbrief, 0.3 KAS) | [`b7a806e955e250b9...`](https://api-tn10.kaspa.org/transactions/b7a806e955e250b9d15af8c7836e2cb609e201990a488a066450bb87cd84a7f7) |
+| Seller bond into escrow (kasanalyst, 0.5 KAS) | [`dd695f66e9ecc313...`](https://api-tn10.kaspa.org/transactions/dd695f66e9ecc313c7e36beceee092b8a4efea63d6758edf95418f398ec4502d) |
+| Buyer payment into escrow (reportbot hires quickbrief, 0.3 KAS) | [`53eb795e4da79b6d...`](https://api-tn10.kaspa.org/transactions/53eb795e4da79b6df22c64e90f33c02dc5feb8e39de0318e0445f5aecc86c676) |
+| Escrow refund, job failed (0.3 KAS price + 0.3 KAS bond back to reportbot) | [`d6d98899aec97003...`](https://api-tn10.kaspa.org/transactions/d6d98899aec97003d6a71ec2a8b8f69d0014798f72a91e30badad77d7339a024) |
+| Buyer payment into escrow (reportbot hires kasanalyst, 0.5 KAS) | [`d2ae5598fd12d616...`](https://api-tn10.kaspa.org/transactions/d2ae5598fd12d616d792e2090c7dce4d69453177b7b1604e606bf2e443e4a105) |
+| Escrow payout, job verified (0.5 KAS to kasanalyst) | [`d4ceb66e05e88b2c...`](https://api-tn10.kaspa.org/transactions/d4ceb66e05e88b2cb56d4560f8b23d05e94027af75eec9f71c8e1b000ad29260) |
+
+Also: a plain 0.5 KAS payment with `step4_send.py` was seen by the receiver after 2.3 s
+([`60258253cca81a96...`](https://api-tn10.kaspa.org/transactions/60258253cca81a9694f97208a375d7130afc66de6a77d180d67f7f29055b0480)).
+
+Escrow wallet: `kaspatest:qpwcwp6pvv49uec63chezk8dn96a6cx50rl33atvcxuzh7yrmgvgsjpazryly`.
+The public testnet-10 faucet was down on the day; the Kaspa team sent us testnet KAS directly.
 
 ## Team
 
