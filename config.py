@@ -7,14 +7,16 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-ROOT = Path(__file__).parent
-DATA = ROOT / "data"
-DATA.mkdir(exist_ok=True)
-
 NETWORK_ID = os.getenv("KASPA_NETWORK", "testnet-10")          # e.g. "testnet-10" or "mainnet"
 ADDRESS_NETWORK = "mainnet" if NETWORK_ID == "mainnet" else "testnet"  # addresses only care about main vs test
 RPC_URL = os.getenv("KASPA_RPC_URL") or None                    # None = public nodes via Resolver
 MOCK = os.getenv("AGENTPAY_MOCK", "0") == "1"
+
+# Mock mode and the real testnet keep separate files (wallets, market state), so switching modes
+# never mixes fake and real wallets:  data/mock/  or  data/testnet-10/
+ROOT = Path(__file__).parent
+DATA = ROOT / "data" / ("mock" if MOCK else NETWORK_ID)
+DATA.mkdir(parents=True, exist_ok=True)
 
 WALLETS_FILE = DATA / "wallets.json"
 AGENT_LOG = DATA / "agent_log.jsonl"

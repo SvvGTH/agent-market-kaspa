@@ -3,7 +3,7 @@ STEP 2: create two testnet wallets: the agent (the company's buyer, the one you 
 and the merchant (just a test receiver for steps 4 and 5).
     python step2_wallets.py
 A wallet is just a random private key. The address is derived from it.
-Keys are saved in data/wallets.json. TESTNET ONLY: never reuse these keys for real money.
+Keys are saved in data/<mode>/wallets.json (data/mock or data/testnet-10). TESTNET ONLY: never reuse these keys for real money.
 """
 import json
 
@@ -12,7 +12,7 @@ from kaspa import Keypair
 import config
 
 if config.WALLETS_FILE.exists():
-    print("Wallets already exist (delete data/wallets.json to start over):")
+    print("Wallets already exist (delete the wallets.json file in data/ to start over):")
 else:
     wallets = {}
     for name in ("agent", "merchant"):
@@ -20,7 +20,7 @@ else:
         address = kp.to_address(config.ADDRESS_NETWORK).to_string()
         wallets[name] = {"private_key": kp.private_key, "address": address}
     config.WALLETS_FILE.write_text(json.dumps(wallets, indent=2))
-    print("Created data/wallets.json:")
+    print(f"Created {config.WALLETS_FILE.relative_to(config.ROOT)}:")
 
     if config.MOCK:  # in fake mode, give the agent 100 pretend KAS straight away
         from kaspa_chain import FakeChain
