@@ -1,0 +1,17 @@
+# secrets and local state
+.env
+data/
+
+# virtual environment
+venv/
+.venv/
+
+# Python
+__pycache__/
+*.pyc
+
+# PyCharm personal settings (run configurations live in .run/ and are shared)
+.idea/
+
+# local prompt notes (not part of the project)
+CLAUDE_CODE_PROMPT.md

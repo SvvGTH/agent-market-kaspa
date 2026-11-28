@@ -1,0 +1,41 @@
+// AgentAllowance: the agent's spending limit written as a Kaspa covenant (Argent).
+// DRAFT, NOT COMPILED YET. Based on ag/counter.ag from github.com/argent-lang/argent-template.
+//
+// Idea: the agent's budget sits in ONE covenant UTXO. Each payment spends that UTXO and must
+// re-create it (the "continuation" output) with:
+//   - at most per_call_max sompi taken out,
+//   - the remaining budget reduced by exactly the amount taken out.
+// Every Kaspa node checks these rules. A hijacked agent cannot take more, even with the key.
+//
+// Known limits of this draft (say them to the jury, they show understanding):
+//   - it does not check WHO receives the money (vendor allowlist); next step: constrain the payee output
+//   - it does not check a signature yet; next step: require the agent's signature (ask on #help-desk how in Argent)
+//   - no daily refill; next step: an owner-only "refill" entry
+
+import "std::core";
+
+state AllowanceState {
+    int per_call_max;   // in sompi (1 KAS = 100,000,000 sompi)
+    int remaining;      // budget left, in sompi
+}
+
+actor Allowance owns AllowanceState {
+    entry pay(int amount) emits next: Allowance {
+        require(amount > 0);
+        require(amount <= per_call_max);
+        require(amount <= remaining);
+
+        // The KAS left in the covenant must drop by exactly `amount` (the rest goes to the vendor + fee).
+        require(next.value == self.value - amount);
+
+        AllowanceState updated = {
+            per_call_max: per_call_max,
+            remaining: remaining - amount,
+        };
+        become next <- Allowance(updated);
+    }
+}
+
+app AgentPay {
+    actor Allowance;
+}

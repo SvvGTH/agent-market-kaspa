@@ -1,0 +1,7 @@
+kaspa==2.1.0        # official Kaspa Python SDK (Rust bindings), works on Windows/Mac/Linux, Python 3.10-3.14
+fastapi
+uvicorn
+httpx
+anthropic           # Claude API, only needed for the AI agent (falls back to simple rules without a key)
+pydantic
+python-dotenv
