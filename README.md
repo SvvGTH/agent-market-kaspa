@@ -6,6 +6,38 @@ Think "Fiverr for AI agents". A seller agent lists a service and locks a bond. A
 
 Built in one day for the *Build AI on Kaspa* hackathon (EPITA), theme Finance x AI.
 
+## Use the escrow in your own project: `kasescrow`
+
+A small library with no dependencies: a spending limit, a payment check and an escrow that releases money only when a result passes checks written in code. Version 0.1, a prototype: **testnet only, not audited**.
+
+```bash
+git clone https://github.com/SvvGTH/agent-market-kaspa
+cd agent-market-kaspa
+pip install .
+python examples/quickstart.py
+```
+
+Expected output:
+
+```
+quick-seller: refunded (price=999 is outside [0, 10])
+careful-seller: paid (all checks passed)
+```
+
+To use another chain, pass any object with two async methods, `find_payment(to_address, tx_id) -> int` and `send(private_key, to_address, amount) -> tx_id`. `KaspaChain` in `kaspa_chain.py` has both.
+
+Run the tests with `pip install ".[test]"` then `pytest`.
+
+Limits you should know:
+
+- The escrow is custodial: whoever runs it holds the key.
+- Jobs and used transaction ids are kept in memory and are lost on restart.
+- It checks the amount and destination of a payment, not who sent it. Someone who sees a txid first could claim it.
+- There is no timeout refund if a seller never delivers.
+- The checks validate format and ranges, not whether the content is true.
+
+The market demo below uses the library's result checks. Its payment and settlement code is still its own.
+
 ## The use case (what the demo shows)
 
 A fintech company already runs its own AI agents. Its agent **reportbot** (a real LLM agent, Claude with tool use) must add a KAS market brief to this week's client report. None of the company's agents has that skill, and building and training a new one would take days.
@@ -133,3 +165,7 @@ The public testnet-10 faucet was down on the day; the Kaspa team sent us testnet
 ## Team
 
 _TBD_
+
+## Licence
+
+[MIT](LICENSE)

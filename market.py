@@ -22,7 +22,6 @@ so the market is trusted to follow the rules above. Next step on Kaspa: the escr
 enforced by every Kaspa node, and atomic composition makes "payment + delivery" one transaction.
 """
 import asyncio
-import hashlib
 import json
 import time
 import uuid
@@ -33,6 +32,7 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel
 
 import config
+from kasescrow import verify_result
 from kaspa_chain import get_chain
 
 STATE_FILE = config.DATA / "market.json"
@@ -91,25 +91,7 @@ def reputation(s: dict, seller: str) -> dict:
 
 # ---------------------------------------------------------------- verification of a deliverable
 def verify(job: dict, result: str, result_hash: str) -> tuple[bool, str]:
-    # 1. integrity: the result is exactly what the seller committed to (same bytes -> same hash)
-    if hashlib.sha256(result.encode()).hexdigest() != result_hash:
-        return False, "hash mismatch: the result is not the one the seller committed to"
-    # 2. acceptance checks written by the buyer when opening the job
-    checks = job["checks"]
-    try:
-        data = json.loads(result)
-    except Exception:
-        return False, "result is not valid JSON"
-    missing = [f for f in checks.get("required_fields", []) if f not in data]
-    if missing:
-        return False, f"missing fields: {missing}"
-    for field, (lo, hi) in checks.get("ranges", {}).items():
-        v = data.get(field)
-        if not isinstance(v, (int, float)) or not lo <= v <= hi:
-            return False, f"{field}={v} is outside [{lo}, {hi}]"
-    if len(str(data.get("summary", ""))) < checks.get("min_summary_chars", 0):
-        return False, "summary too short"
-    return True, "all checks passed"
+    return verify_result(result, result_hash, job["checks"])
 
 
 # ---------------------------------------------------------------- API
